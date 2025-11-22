@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مشغل الفيديو - مشغل الوسائط</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['Playfair Display', 'serif'],
+                        'body': ['Inter', 'sans-serif'],
+                        'arabic': ['Amiri', 'serif']
+                    },
+                    colors: {
+                        'primary-bg': '#1a1a1a',
+                        'secondary-bg': '#2d2d2d',
+                        'accent-gold': '#d4af37',
+                        'warm-bronze': '#cd853f',
+                        'text-primary': '#ffffff',
+                        'text-secondary': '#b0b0b0'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            min-height: 100vh;
+        }
+        
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+        
+        .video-player {
+            width: 100%;
+            height: auto;
+            max-height: 70vh;
+            object-fit: contain;
+        }
+        
+        .video-controls {
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            transform: translateY(0);
+            transition: transform 0.3s ease;
+        }
+        
+        .video-container:hover .video-controls {
+            transform: translateY(0);
+        }
+        
+        .control-button {
+            background: rgba(45, 45, 45, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .control-button:hover {
+            background: rgba(212, 175, 55, 0.2);
+            border-color: rgba(212, 175, 55, 0.6);
+        }
+        
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.3);
+            height: 4px;
+            border-radius: 2px;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(90deg, #d4af37 0%, #cd853f 100%);
+            height: 100%;
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+        
+        .volume-slider {
+            width: 100px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .volume-fill {
+            background: linear-gradient(90deg, #d4af37 0%, #cd853f 100%);
+            height: 100%;
+            border-radius: 2px;
+            width: 70%;
+            transition: width 0.1s ease;
+        }
+        
+        .playlist-item {
+            background: rgba(45, 45, 45, 0.6);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .playlist-item:hover {
+            background: rgba(212, 175, 55, 0.1);
+            border-color: rgba(212, 175, 55, 0.3);
+        }
+        
+        .playlist-item.active {
+            background: rgba(212, 175, 55, 0.2);
+            border-color: rgba(212, 175, 55, 0.5);
+        }
+        
+        .settings-panel {
+            background: rgba(45, 45, 45, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+        
+        .subtitle-track {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 16px;
+            text-align: center;
+            max-width: 80%;
+        }
+    </style>
+</head>
+<body class="font-body text-text-primary">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-secondary-bg/80 backdrop-blur-md border-b border-accent-gold/20">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <button onclick="window.location.href='index.html'" class="p-2 rounded-lg hover:bg-accent-gold/20 transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                    <h1 class="text-2xl font-display font-bold text-accent-gold">مشغل الفيديو</h1>
+                    <span class="text-sm text-text-secondary" id="videoCount">0 فيديو</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="settingsBtn" class="control-button px-4 py-2 rounded-lg">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                    <input type="file" id="fileInput" multiple accept="video/*" class="hidden">
+                    <button onclick="document.getElementById('fileInput').click()" class="control-button px-4 py-2 rounded-lg">
+                        <svg class="w-5 h-5 inline mr-2" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        إضافة فيديو
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-24 px-6">
+        <div class="container mx-auto">
+            <div class="grid lg:grid-cols-4 gap-8">
+                <!-- Video Player -->
+                <div class="lg:col-span-3">
+                    <div class="video-container mb-6">
+                        <video id="videoPlayer" class="video-player" poster="resources/video-player-interface.png">
+                            <source src="" type="video/mp4">
+                            المتصفح لا يدعم تشغيل الفيديو.
+                        </video>
+                        
+                        <!-- Subtitle Display -->
+                        <div id="subtitleDisplay" class="subtitle-track hidden"></div>
+                        
+                        <!-- Video Controls -->
+                        <div class="video-controls">
+                            <!-- Progress Bar -->
+                            <div class="progress-bar mb-4" id="progressBar">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
+                            
+                            <!-- Control Buttons -->
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <button id="playPauseBtn" class="control-button p-3 rounded-full">
+                                        <svg id="playIcon" class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/>
+                                        </svg>
+                                        <svg id="pauseIcon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    <div class="flex items-center space-x-2">
+                                        <button id="volumeBtn" class="control-button p-2 rounded-lg">
+                                            <svg id="volumeIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.793L4.828 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.828l3.555-3.793A1 1 0 019.383 3.076zM8 5.04L5.707 7.293A1 1 0 005 8H3v4h2a1 1 0 01.707.293L8 14.96V5.04z" clip-rule="evenodd"/>
+                                                <path d="M11.025 7.05a2.5 2.5 0 010 5.9.75.75 0 01-.6-1.374 1 1 0 000-3.052.75.75 0 01.6-1.374z"/>
+                                                <path d="M13.73 4.22a.75.75 0 011.06.04 6.5 6.5 0 010 11.48.75.75 0 11-1.1-1.02 5 5 0 000-9.44.75.75 0 01.04-1.06z"/>
+                                            </svg>
+                                        </button>
+                                        <div class="volume-slider" id="volumeSlider">
+                                            <div class="volume-fill" id="volumeFill"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="text-sm text-text-secondary">
+                                        <span id="currentTime">0:00</span> / <span id="duration">0:00</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4">
+                                    <select id="qualitySelect" class="control-button px-3 py-1 rounded-lg bg-transparent text-sm">
+                                        <option value="auto">تلقائي</option>
+                                        <option value="1080p">1080p</option>
+                                        <option value="720p">720p</option>
+                                        <option value="480p">480p</option>
+                                        <option value="360p">360p</option>
+                                    </select>
+                                    
+                                    <select id="speedSelect" class="control-button px-3 py-1 rounded-lg bg-transparent text-sm">
+                                        <option value="0.5">0.5x</option>
+                                        <option value="0.75">0.75x</option>
+                                        <option value="1" selected>1x</option>
+                                        <option value="1.25">1.25x</option>
+                                        <option value="1.5">1.5x</option>
+                                        <option value="2">2x</option>
+                                    </select>
+                                    
+                                    <button id="subtitleBtn" class="control-button p-2 rounded-lg">
+                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z" clip-rule="evenodd"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    <button id="fullscreenBtn" class="control-button p-2 rounded-lg">
+                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H6.414l2.293 2.293a1 1 0 11-1.414 1.414L5 6.414V8a1 1 0 01-2 0V4zm9 1a1 1 0 010-2h4a1 1 0 011 1v4a1 1 0 01-2 0V6.414l-2.293 2.293a1 1 0 11-1.414-1.414L13.586 5H12zm-9 7a1 1 0 012 0v1.586l2.293-2.293a1 1 0 111.414 1.414L6.414 15H8a1 1 0 010 2H4a1 1 0 01-1-1v-4zm13-1a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 010-2h1.586l-2.293-2.293a1 1 0 111.414-1.414L15 13.586V12a1 1 0 011-1z" clip-rule="evenodd"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Video Info -->
+                    <div class="bg-secondary-bg/60 backdrop-blur-md rounded-lg p-6 mb-6">
+                        <h2 id="videoTitle" class="text-2xl font-display font-bold text-accent-gold mb-2">اختر فيديو للبدء</h2>
+                        <div class="grid md:grid-cols-3 gap-4 text-sm text-text-secondary">
+                            <div>المدة: <span id="videoDuration">--:--</span></div>
+                            <div>الدقة: <span id="videoResolution">--</span></div>
+                            <div>الحجم: <span id="videoSize">--</span></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Playlist Sidebar -->
+                <div class="lg:col-span-1">
+                    <div class="bg-secondary-bg/60 backdrop-blur-md rounded-lg p-6">
+                        <h3 class="text-xl font-display font-bold text-accent-gold mb-4">قائمة التشغيل</h3>
+                        <div id="playlist" class="space-y-2 max-h-96 overflow-y-auto">
+                            <!-- Playlist items will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Settings Panel -->
+                    <div id="settingsPanel" class="settings-panel rounded-lg p-6 mt-6 hidden">
+                        <h3 class="text-xl font-display font-bold text-accent-gold mb-4">الإعدادات</h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">الترجمة</label>
+                                <select id="subtitleSelect" class="control-button w-full px-3 py-2 rounded-lg bg-transparent">
+                                    <option value="">بدون ترجمة</option>
+                                    <option value="ar">العربية</option>
+                                    <option value="en">English</option>
+                                    <option value="fr">Français</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">حجم الترجمة</label>
+                                <input type="range" id="subtitleSize" min="10" max="30" value="16" 
+                                       class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">لون الترجمة</label>
+                                <select id="subtitleColor" class="control-button w-full px-3 py-2 rounded-lg bg-transparent">
+                                    <option value="white">أبيض</option>
+                                    <option value="yellow">أصفر</option>
+                                    <option value="green">أخضر</option>
+                                    <option value="blue">أزرق</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">تأخير الصوت</label>
+                                <input type="range" id="audioDelay" min="-2000" max="2000" value="0" 
+                                       class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                <div class="text-xs text-text-secondary mt-1">±2 ثانية</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+    <script>
+        let currentVideos = [];
+        let currentVideoIndex = 0;
+        let isPlaying = false;
+        let isFullscreen = false;
+        let currentVolume = 0.7;
+        let currentSpeed = 1;
+        let subtitleTrack = null;
+
+        // Sample videos data
+        const sampleVideos = [
+            { 
+                id: 1, 
+                name: 'demo-video-1.mp4', 
+                url: '', 
+                duration: '3:45', 
+                size: '45.2 MB', 
+                resolution: '1920×1080',
+                subtitles: ['ar', 'en']
+            },
+            { 
+                id: 2, 
+                name: 'presentation-video.mp4', 
+                url: '', 
+                duration: '12:30', 
+                size: '128.5 MB', 
+                resolution: '1920×1080',
+                subtitles: ['en', 'fr']
+            },
+            { 
+                id: 3, 
+                name: 'tutorial-webm.webm', 
+                url: '', 
+                duration: '8:15', 
+                size: '67.8 MB', 
+                resolution: '1280×720',
+                subtitles: ['ar']
+            },
+            { 
+                id: 4, 
+                name: 'sample-mov.mov', 
+                url: '', 
+                duration: '5:20', 
+                size: '89.3 MB', 
+                resolution: '1920×1080',
+                subtitles: ['en']
+            }
+        ];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeVideoPlayer();
+            loadVideos();
+            setupEventListeners();
+            
+            // Check for uploaded files
+            const uploadedVideos = localStorage.getItem('uploadedVideos');
+            if (uploadedVideos) {
+                const files = JSON.parse(uploadedVideos);
+                console.log('Uploaded videos:', files);
+                localStorage.removeItem('uploadedVideos');
+            }
+        });
+
+        function initializeVideoPlayer() {
+            const videoPlayer = document.getElementById('videoPlayer');
+            
+            // Set initial volume
+            videoPlayer.volume = currentVolume;
+            updateVolumeDisplay();
+            
+            // Video event listeners
+            videoPlayer.addEventListener('loadedmetadata', updateVideoInfo);
+            videoPlayer.addEventListener('timeupdate', updateProgress);
+            videoPlayer.addEventListener('ended', playNextVideo);
+        }
+
+        function loadVideos() {
+            currentVideos = sampleVideos;
+            updateVideoCount();
+            renderPlaylist();
+            
+            if (currentVideos.length > 0) {
+                loadVideo(0);
+            }
+        }
+
+        function updateVideoCount() {
+            document.getElementById('videoCount').textContent = `${currentVideos.length} فيديو`;
+        }
+
+        function renderPlaylist() {
+            const playlist = document.getElementById('playlist');
+            playlist.innerHTML = currentVideos.map((video, index) => `
+                <div class="playlist-item rounded-lg p-3 ${index === currentVideoIndex ? 'active' : ''}" 
+                     onclick="loadVideo(${index})">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 bg-accent-gold/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <svg class="w-6 h-6 text-accent-gold" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-medium text-sm truncate">${video.name}</h4>
+                            <div class="text-xs text-text-secondary space-x-2">
+                                <span>${video.duration}</span>
+                                <span>•</span>
+                                <span>${video.size}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setupEventListeners() {
+            const videoPlayer = document.getElementById('videoPlayer');
+            
+            // File input
+            document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+            
+            // Control buttons
+            document.getElementById('playPauseBtn').addEventListener('click', togglePlayPause);
+            document.getElementById('volumeBtn').addEventListener('click', toggleMute);
+            document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+            document.getElementById('subtitleBtn').addEventListener('click', toggleSubtitles);
+            document.getElementById('settingsBtn').addEventListener('click', toggleSettings);
+            
+            // Progress bar
+            document.getElementById('progressBar').addEventListener('click', seekVideo);
+            document.getElementById('volumeSlider').addEventListener('click', setVolume);
+            
+            // Settings
+            document.getElementById('qualitySelect').addEventListener('change', changeQuality);
+            document.getElementById('speedSelect').addEventListener('change', changeSpeed);
+            document.getElementById('subtitleSelect').addEventListener('change', changeSubtitle);
+            document.getElementById('subtitleSize').addEventListener('input', updateSubtitleStyle);
+            document.getElementById('subtitleColor').addEventListener('change', updateSubtitleStyle);
+            
+            // Keyboard controls
+            document.addEventListener('keydown', handleKeyboard);
+        }
+
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                if (file.type.startsWith('video/')) {
+                    const newVideo = {
+                        id: currentVideos.length + 1,
+                        name: file.name,
+                        url: URL.createObjectURL(file),
+                        duration: '0:00',
+                        size: formatFileSize(file.size),
+                        resolution: '---',
+                        subtitles: []
+                    };
+                    
+                    currentVideos.push(newVideo);
+                    updateVideoCount();
+                    renderPlaylist();
+                }
+            });
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function loadVideo(index) {
+            if (index < 0 || index >= currentVideos.length) return;
+            
+            currentVideoIndex = index;
+            const video = currentVideos[index];
+            const videoPlayer = document.getElementById('videoPlayer');
+            
+            // Update video source
+            videoPlayer.src = video.url;
+            videoPlayer.load();
+            
+            // Update UI
+            document.getElementById('videoTitle').textContent = video.name;
+            document.getElementById('videoDuration').textContent = video.duration;
+            document.getElementById('videoSize').textContent = video.size;
+            document.getElementById('videoResolution').textContent = video.resolution;
+            
+            // Update playlist
+            renderPlaylist();
+            
+            // Reset controls
+            isPlaying = false;
+            updatePlayPauseButton();
+        }
+
+        function togglePlayPause() {
+            const videoPlayer = document.getElementById('videoPlayer');
+            
+            if (isPlaying) {
+                videoPlayer.pause();
+                isPlaying = false;
+            } else {
+                videoPlayer.play();
+                isPlaying = true;
+            }
+            
+            updatePlayPauseButton();
+        }
+
+        function updatePlayPauseButton() {
+            const playIcon = document.getElementById('playIcon');
+            const pauseIcon = document.getElementById('pauseIcon');
+            
+            if (isPlaying) {
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+            } else {
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+            }
+        }
+
+        function toggleMute() {
+            const videoPlayer = document.getElementById('videoPlayer');
+            
+            if (videoPlayer.muted) {
+                videoPlayer.muted = false;
+                currentVolume = videoPlayer.volume;
+            } else {
+                videoPlayer.muted = true;
+            }
+            
+            updateVolumeDisplay();
+        }
+
+        function setVolume(event) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const percent = (event.clientX - rect.left) / rect.width;
+            
+            currentVolume = Math.max(0, Math.min(1, percent));
+            const videoPlayer = document.getElementById('videoPlayer');
+            videoPlayer.volume = currentVolume;
+            videoPlayer.muted = false;
+            
+            updateVolumeDisplay();
+        }
+
+        function updateVolumeDisplay() {
+            const volumeFill = document.getElementById('volumeFill');
+            volumeFill.style.width = `${currentVolume * 100}%`;
+        }
+
+        function seekVideo(event) {
+            const videoPlayer = document.getElementById('videoPlayer');
+            const rect = event.currentTarget.getBoundingClientRect();
+            const percent = (event.clientX - rect.left) / rect.width;
+            
+            videoPlayer.currentTime = percent * videoPlayer.duration;
+        }
+
+        function updateProgress() {
+            const videoPlayer = document.getElementById('videoPlayer');
+            const progressFill = document.getElementById('progressFill');
+            const currentTime = document.getElementById('currentTime');
+            
+            if (videoPlayer.duration) {
+                const percent = (videoPlayer.currentTime / videoPlayer.duration) * 100;
+                progressFill.style.width = `${percent}%`;
+                
+                currentTime.textContent = formatTime(videoPlayer.currentTime);
+            }
+        }
+
+        function updateVideoInfo() {
+            const videoPlayer = document.getElementById('videoPlayer');
+            const duration = document.getElementById('duration');
+            const videoResolution = document.getElementById('videoResolution');
+            
+            duration.textContent = formatTime(videoPlayer.duration);
+            videoResolution.textContent = `${videoPlayer.videoWidth}×${videoPlayer.videoHeight}`;
+        }
+
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = Math.floor(seconds % 60);
+            return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+
+        function changeQuality(event) {
+            const quality = event.target.value;
+            console.log('Quality changed to:', quality);
+            // Implement quality change logic
+        }
+
+        function changeSpeed(event) {
+            const speed = parseFloat(event.target.value);
+            const videoPlayer = document.getElementById('videoPlayer');
+            videoPlayer.playbackRate = speed;
+            currentSpeed = speed;
+        }
+
+        function toggleFullscreen() {
+            const videoContainer = document.querySelector('.video-container');
+            
+            if (!isFullscreen) {
+                if (videoContainer.requestFullscreen) {
+                    videoContainer.requestFullscreen();
+                }
+                isFullscreen = true;
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+                isFullscreen = false;
+            }
+        }
+
+        function toggleSubtitles() {
+            const subtitleDisplay = document.getElementById('subtitleDisplay');
+            
+            if (subtitleDisplay.classList.contains('hidden')) {
+                subtitleDisplay.classList.remove('hidden');
+                loadSubtitles();
+            } else {
+                subtitleDisplay.classList.add('hidden');
+            }
+        }
+
+        function loadSubtitles() {
+            // Sample subtitle loading
+            const subtitles = [
+                { start: 5, end: 10, text: 'مرحباً بكم في مشغل الفيديو' },
+                { start: 12, end: 15, text: 'هذا نموذج للترجمة العربية' },
+                { start: 18, end: 22, text: 'يمكنك تخصيص إعدادات الترجمة' }
+            ];
+            
+            // Simulate subtitle display
+            const videoPlayer = document.getElementById('videoPlayer');
+            const subtitleDisplay = document.getElementById('subtitleDisplay');
+            
+            videoPlayer.addEventListener('timeupdate', () => {
+                const currentTime = videoPlayer.currentTime;
+                const activeSubtitle = subtitles.find(sub => 
+                    currentTime >= sub.start && currentTime <= sub.end
+                );
+                
+                if (activeSubtitle) {
+                    subtitleDisplay.textContent = activeSubtitle.text;
+                } else {
+                    subtitleDisplay.textContent = '';
+                }
+            });
+        }
+
+        function changeSubtitle(event) {
+            const language = event.target.value;
+            console.log('Subtitle language changed to:', language);
+            // Implement subtitle change logic
+        }
+
+        function updateSubtitleStyle() {
+            const subtitleDisplay = document.getElementById('subtitleDisplay');
+            const size = document.getElementById('subtitleSize').value;
+            const color = document.getElementById('subtitleColor').value;
+            
+            subtitleDisplay.style.fontSize = `${size}px`;
+            subtitleDisplay.style.color = color;
+        }
+
+        function toggleSettings() {
+            const settingsPanel = document.getElementById('settingsPanel');
+            
+            if (settingsPanel.classList.contains('hidden')) {
+                settingsPanel.classList.remove('hidden');
+            } else {
+                settingsPanel.classList.add('hidden');
+            }
+        }
+
+        function playNextVideo() {
+            if (currentVideoIndex < currentVideos.length - 1) {
+                loadVideo(currentVideoIndex + 1);
+            } else {
+                loadVideo(0); // Loop back to first video
+            }
+        }
+
+        function handleKeyboard(event) {
+            const videoPlayer = document.getElementById('videoPlayer');
+            
+            switch(event.key) {
+                case ' ':
+                    event.preventDefault();
+                    togglePlayPause();
+                    break;
+                case 'ArrowLeft':
+                    videoPlayer.currentTime -= 10;
+                    break;
+                case 'ArrowRight':
+                    videoPlayer.currentTime += 10;
+                    break;
+                case 'ArrowUp':
+                    currentVolume = Math.min(1, currentVolume + 0.1);
+                    videoPlayer.volume = currentVolume;
+                    updateVolumeDisplay();
+                    break;
+                case 'ArrowDown':
+                    currentVolume = Math.max(0, currentVolume - 0.1);
+                    videoPlayer.volume = currentVolume;
+                    updateVolumeDisplay();
+                    break;
+                case 'f':
+                case 'F':
+                    toggleFullscreen();
+                    break;
+                case 'm':
+                case 'M':
+                    toggleMute();
+                    break;
+            }
+        }
+
+        // Fullscreen change handler
+        document.addEventListener('fullscreenchange', () => {
+            isFullscreen = !!document.fullscreenElement;
+        });
+    </script>
+</body>
+</html>

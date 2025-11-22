@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مشغل الوسائط - بوابة المتعدد</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://unpkg.com/splitting@1.0.6/dist/splitting.js"></script>
+    <link href="https://unpkg.com/splitting@1.0.6/dist/splitting.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['Playfair Display', 'serif'],
+                        'body': ['Inter', 'sans-serif'],
+                        'arabic': ['Amiri', 'serif']
+                    },
+                    colors: {
+                        'primary-bg': '#1a1a1a',
+                        'secondary-bg': '#2d2d2d',
+                        'accent-gold': '#d4af37',
+                        'warm-bronze': '#cd853f',
+                        'text-primary': '#ffffff',
+                        'text-secondary': '#b0b0b0'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .hero-bg {
+            background: url('resources/hero-media-player.png') center/cover;
+            position: relative;
+        }
+        
+        .hero-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.8) 0%, rgba(45, 45, 45, 0.6) 100%);
+            z-index: 1;
+        }
+        
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .portal-card {
+            background: rgba(45, 45, 45, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        
+        .portal-card:hover {
+            transform: translateY(-8px) rotateX(5deg) rotateY(5deg);
+            border-color: rgba(212, 175, 55, 0.6);
+            box-shadow: 0 20px 40px rgba(212, 175, 55, 0.2);
+        }
+        
+        .portal-icon {
+            background: linear-gradient(135deg, #d4af37 0%, #cd853f 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .floating-element {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #d4af37 0%, #cd853f 50%, #d4af37 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 3s ease-in-out infinite;
+        }
+        
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        .geometric-pattern {
+            background-image: 
+                radial-gradient(circle at 25% 25%, rgba(212, 175, 55, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(205, 133, 63, 0.1) 0%, transparent 50%);
+        }
+        
+        .file-drop-zone {
+            border: 2px dashed rgba(212, 175, 55, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .file-drop-zone.dragover {
+            border-color: rgba(212, 175, 55, 0.8);
+            background: rgba(212, 175, 55, 0.1);
+        }
+        
+        .stats-card {
+            background: rgba(45, 45, 45, 0.6);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+        }
+    </style>
+</head>
+<body class="font-body text-text-primary">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-secondary-bg/80 backdrop-blur-md border-b border-accent-gold/20">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl font-display font-bold gradient-text">مشغل الوسائط</h1>
+                    <span class="text-sm text-text-secondary">بوابة المتعدد</span>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <button id="themeToggle" class="p-2 rounded-lg hover:bg-accent-gold/20 transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 2L13.09 8.26L20 9L14 14.74L15.18 21.02L10 17.77L4.82 21.02L6 14.74L0 9L6.91 8.26L10 2Z"/>
+                        </svg>
+                    </button>
+                    <button class="p-2 rounded-lg hover:bg-accent-gold/20 transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-bg min-h-screen flex items-center justify-center pt-20 geometric-pattern">
+        <div class="hero-content container mx-auto px-6 text-center">
+            <div class="floating-element mb-8">
+                <h1 class="text-6xl md:text-8xl font-display font-black mb-6 gradient-text" data-splitting>
+                    مشغل الوسائط المتقدم
+                </h1>
+                <p class="text-xl md:text-2xl text-text-secondary mb-12 max-w-3xl mx-auto leading-relaxed">
+                    تجربة استماع ومشاهدة غامرة مع دعم كامل لجميع أنواع الملفات الصوتية والمرئية
+                </p>
+            </div>
+            
+            <!-- File Drop Zone -->
+            <div id="fileDropZone" class="file-drop-zone rounded-2xl p-12 mb-12 max-w-2xl mx-auto">
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-accent-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                    <h3 class="text-2xl font-display font-bold mb-2">اسحب وأفلت الملفات هنا</h3>
+                    <p class="text-text-secondary">أو انقر لاختيار الملفات</p>
+                </div>
+                <input type="file" id="fileInput" class="hidden" multiple accept="image/*,video/*,audio/*">
+            </div>
+        </div>
+    </section>
+
+    <!-- Media Portals -->
+    <section class="py-20 px-6">
+        <div class="container mx-auto">
+            <h2 class="text-4xl md:text-5xl font-display font-bold text-center mb-16 gradient-text">
+                اختر نوع الوسائط
+            </h2>
+            
+            <div class="grid md:grid-cols-3 gap-8 mb-16">
+                <!-- Image Portal -->
+                <div class="portal-card rounded-2xl p-8 text-center cursor-pointer" onclick="navigateToMedia('images')">
+                    <div class="mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-accent-gold/20 flex items-center justify-center">
+                            <svg class="w-10 h-10 portal-icon" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-display font-bold mb-2">الصور</h3>
+                        <p class="text-text-secondary mb-4">عرض وإدارة المكتبة الصورية</p>
+                        <div class="text-sm text-accent-gold">
+                            <span>JPEG, PNG, GIF, WebP</span>
+                        </div>
+                    </div>
+                    <div class="stats-card rounded-lg p-4">
+                        <div class="text-2xl font-bold text-accent-gold" id="imageCount">0</div>
+                        <div class="text-sm text-text-secondary">صورة</div>
+                    </div>
+                </div>
+
+                <!-- Video Portal -->
+                <div class="portal-card rounded-2xl p-8 text-center cursor-pointer" onclick="navigateToMedia('videos')">
+                    <div class="mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-accent-gold/20 flex items-center justify-center">
+                            <svg class="w-10 h-10 portal-icon" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-display font-bold mb-2">الفيديو</h3>
+                        <p class="text-text-secondary mb-4">مشغل فيديو متقدم</p>
+                        <div class="text-sm text-accent-gold">
+                            <span>MP4, WebM, OGG, MOV</span>
+                        </div>
+                    </div>
+                    <div class="stats-card rounded-lg p-4">
+                        <div class="text-2xl font-bold text-accent-gold" id="videoCount">0</div>
+                        <div class="text-sm text-text-secondary">فيديو</div>
+                    </div>
+                </div>
+
+                <!-- Music Portal -->
+                <div class="portal-card rounded-2xl p-8 text-center cursor-pointer" onclick="navigateToMedia('music')">
+                    <div class="mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-accent-gold/20 flex items-center justify-center">
+                            <svg class="w-10 h-10 portal-icon" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v9.114A4.369 4.369 0 005 14c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V7.82l8-1.6v5.894A4.37 4.37 0 0015 12c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V3z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-display font-bold mb-2">الموسيقى</h3>
+                        <p class="text-text-secondary mb-4">مشغل موسيقى مع التحليل البصري</p>
+                        <div class="text-sm text-accent-gold">
+                            <span>MP3, WAV, FLAC, OGG</span>
+                        </div>
+                    </div>
+                    <div class="stats-card rounded-lg p-4">
+                        <div class="text-2xl font-bold text-accent-gold" id="musicCount">0</div>
+                        <div class="text-sm text-text-secondary">أغنية</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Files -->
+            <div class="stats-card rounded-2xl p-8">
+                <h3 class="text-2xl font-display font-bold mb-6 text-center">الملفات الأخيرة</h3>
+                <div id="recentFiles" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Recent files will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 px-6 border-t border-accent-gold/20">
+        <div class="container mx-auto text-center">
+            <p class="text-text-secondary">
+                © 2024 مشغل الوسائط المتقدم. جميع الحقوق محفوظة.
+            </p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script>
+        // Initialize animations
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize text splitting for animations
+            Splitting();
+            
+            // Animate hero text
+            anime({
+                targets: '[data-splitting] .char',
+                translateY: [100, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 1400,
+                delay: anime.stagger(30)
+            });
+            
+            // Animate portal cards
+            anime({
+                targets: '.portal-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 1000,
+                delay: anime.stagger(200, {start: 500})
+            });
+            
+            // Initialize file handling
+            initializeFileHandling();
+            
+            // Load media statistics
+            loadMediaStats();
+            
+            // Load recent files
+            loadRecentFiles();
+        });
+        
+        function navigateToMedia(type) {
+            // Add loading animation
+            anime({
+                targets: event.currentTarget,
+                scale: [1, 0.95, 1],
+                duration: 300,
+                easing: 'easeInOutQuad',
+                complete: function() {
+                    switch(type) {
+                        case 'images':
+                            window.location.href = 'image-viewer.html';
+                            break;
+                        case 'videos':
+                            window.location.href = 'video-player.html';
+                            break;
+                        case 'music':
+                            window.location.href = 'music-player.html';
+                            break;
+                    }
+                }
+            });
+        }
+        
+        function initializeFileHandling() {
+            const dropZone = document.getElementById('fileDropZone');
+            const fileInput = document.getElementById('fileInput');
+            
+            dropZone.addEventListener('click', () => fileInput.click());
+            
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+            
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('dragover');
+            });
+            
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+        }
+        
+        function handleFiles(files) {
+            const fileArray = Array.from(files);
+            const mediaFiles = {
+                images: [],
+                videos: [],
+                music: []
+            };
+            
+            fileArray.forEach(file => {
+                const type = file.type.split('/')[0];
+                switch(type) {
+                    case 'image':
+                        mediaFiles.images.push(file);
+                        break;
+                    case 'video':
+                        mediaFiles.videos.push(file);
+                        break;
+                    case 'audio':
+                        mediaFiles.music.push(file);
+                        break;
+                }
+            });
+            
+            // Store files and navigate to appropriate player
+            if (mediaFiles.images.length > 0) {
+                localStorage.setItem('uploadedImages', JSON.stringify(mediaFiles.images.map(f => f.name)));
+                window.location.href = 'image-viewer.html';
+            } else if (mediaFiles.videos.length > 0) {
+                localStorage.setItem('uploadedVideos', JSON.stringify(mediaFiles.videos.map(f => f.name)));
+                window.location.href = 'video-player.html';
+            } else if (mediaFiles.music.length > 0) {
+                localStorage.setItem('uploadedMusic', JSON.stringify(mediaFiles.music.map(f => f.name)));
+                window.location.href = 'music-player.html';
+            }
+        }
+        
+        function loadMediaStats() {
+            // Simulate loading media statistics
+            setTimeout(() => {
+                document.getElementById('imageCount').textContent = Math.floor(Math.random() * 100) + 50;
+                document.getElementById('videoCount').textContent = Math.floor(Math.random() * 50) + 20;
+                document.getElementById('musicCount').textContent = Math.floor(Math.random() * 200) + 100;
+            }, 1000);
+        }
+        
+        function loadRecentFiles() {
+            const recentFiles = [
+                { name: 'vacation-photo.jpg', type: 'image', date: '2024-01-15' },
+                { name: 'presentation-video.mp4', type: 'video', date: '2024-01-14' },
+                { name: 'favorite-song.mp3', type: 'audio', date: '2024-01-13' },
+                { name: 'family-album.zip', type: 'image', date: '2024-01-12' },
+                { name: 'tutorial.webm', type: 'video', date: '2024-01-11' },
+                { name: 'podcast-episode.wav', type: 'audio', date: '2024-01-10' }
+            ];
+            
+            const container = document.getElementById('recentFiles');
+            container.innerHTML = recentFiles.map(file => `
+                <div class="flex items-center p-4 rounded-lg bg-primary-bg/50 hover:bg-accent-gold/10 transition-colors cursor-pointer">
+                    <div class="w-10 h-10 rounded-full bg-accent-gold/20 flex items-center justify-center mr-4">
+                        ${getFileIcon(file.type)}
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-medium">${file.name}</div>
+                        <div class="text-sm text-text-secondary">${file.date}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function getFileIcon(type) {
+            const icons = {
+                image: '<svg class="w-5 h-5 text-accent-gold" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/></svg>',
+                video: '<svg class="w-5 h-5 text-accent-gold" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z"/></svg>',
+                audio: '<svg class="w-5 h-5 text-accent-gold" fill="currentColor" viewBox="0 0 20 20"><path d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v9.114A4.369 4.369 0 005 14c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V7.82l8-1.6v5.894A4.37 4.37 0 0015 12c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V3z"/></svg>'
+            };
+            return icons[type] || icons.image;
+        }
+    </script>
+</body>
+</html>

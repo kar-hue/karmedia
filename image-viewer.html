@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عارض الصور - مشغل الوسائط</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['Playfair Display', 'serif'],
+                        'body': ['Inter', 'sans-serif'],
+                        'arabic': ['Amiri', 'serif']
+                    },
+                    colors: {
+                        'primary-bg': '#1a1a1a',
+                        'secondary-bg': '#2d2d2d',
+                        'accent-gold': '#d4af37',
+                        'warm-bronze': '#cd853f',
+                        'text-primary': '#ffffff',
+                        'text-secondary': '#b0b0b0'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            min-height: 100vh;
+        }
+        
+        .gallery-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .gallery-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(212, 175, 55, 0.3);
+        }
+        
+        .lightbox {
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        
+        .lightbox-content {
+            max-width: 90vw;
+            max-height: 90vh;
+            object-fit: contain;
+        }
+        
+        .control-button {
+            background: rgba(45, 45, 45, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .control-button:hover {
+            background: rgba(212, 175, 55, 0.2);
+            border-color: rgba(212, 175, 55, 0.6);
+        }
+        
+        .zoom-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .metadata-panel {
+            background: rgba(45, 45, 45, 0.95);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid rgba(212, 175, 55, 0.3);
+        }
+        
+        .slideshow-active .gallery-item {
+            opacity: 0.5;
+        }
+        
+        .slideshow-active .gallery-item.active {
+            opacity: 1;
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="font-body text-text-primary">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-secondary-bg/80 backdrop-blur-md border-b border-accent-gold/20">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <button onclick="window.location.href='index.html'" class="p-2 rounded-lg hover:bg-accent-gold/20 transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                    <h1 class="text-2xl font-display font-bold text-accent-gold">عارض الصور</h1>
+                    <span class="text-sm text-text-secondary" id="imageCount">0 صورة</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="slideshowBtn" class="control-button px-4 py-2 rounded-lg">
+                        <svg class="w-5 h-5 inline mr-2" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/>
+                        </svg>
+                        عرض الشرائح
+                    </button>
+                    <button id="fullscreenBtn" class="control-button px-4 py-2 rounded-lg">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H6.414l2.293 2.293a1 1 0 11-1.414 1.414L5 6.414V8a1 1 0 01-2 0V4zm9 1a1 1 0 010-2h4a1 1 0 011 1v4a1 1 0 01-2 0V6.414l-2.293 2.293a1 1 0 11-1.414-1.414L13.586 5H12zm-9 7a1 1 0 012 0v1.586l2.293-2.293a1 1 0 111.414 1.414L6.414 15H8a1 1 0 010 2H4a1 1 0 01-1-1v-4zm13-1a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 010-2h1.586l-2.293-2.293a1 1 0 111.414-1.414L15 13.586V12a1 1 0 011-1z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                    <input type="file" id="fileInput" multiple accept="image/*" class="hidden">
+                    <button onclick="document.getElementById('fileInput').click()" class="control-button px-4 py-2 rounded-lg">
+                        <svg class="w-5 h-5 inline mr-2" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        إضافة صور
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-24 px-6">
+        <div class="container mx-auto">
+            <!-- Gallery Controls -->
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center space-x-4">
+                    <select id="sortSelect" class="control-button px-4 py-2 rounded-lg bg-transparent">
+                        <option value="name">الترتيب بالاسم</option>
+                        <option value="date">الترتيب بالتاريخ</option>
+                        <option value="size">الترتيب بالحجم</option>
+                    </select>
+                    <select id="viewSelect" class="control-button px-4 py-2 rounded-lg bg-transparent">
+                        <option value="grid">شبكة</option>
+                        <option value="list">قائمة</option>
+                        <option value="masonry">متنوع</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="بحث عن صور..." 
+                               class="control-button px-4 py-2 pr-10 rounded-lg bg-transparent w-64">
+                        <svg class="w-5 h-5 absolute right-3 top-1/2 transform -translate-y-1/2 text-text-secondary" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gallery -->
+            <div id="gallery" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 mb-12">
+                <!-- Gallery items will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox -->
+    <div id="lightbox" class="fixed inset-0 lightbox z-50 hidden items-center justify-center">
+        <button id="closeLightbox" class="absolute top-4 right-4 control-button p-3 rounded-full z-10">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+            </svg>
+        </button>
+        
+        <button id="prevImage" class="absolute left-4 top-1/2 transform -translate-y-1/2 control-button p-3 rounded-full z-10">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd"/>
+            </svg>
+        </button>
+        
+        <button id="nextImage" class="absolute right-4 top-1/2 transform -translate-y-1/2 control-button p-3 rounded-full z-10">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+            </svg>
+        </button>
+        
+        <img id="lightboxImage" src="" alt="" class="lightbox-content">
+        
+        <div class="zoom-controls">
+            <button id="zoomOut" class="control-button p-2 rounded-lg">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/>
+                </svg>
+            </button>
+            <span id="zoomLevel" class="control-button px-3 py-2 rounded-lg">100%</span>
+            <button id="zoomIn" class="control-button p-2 rounded-lg">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/>
+                    <path d="M10 6v2h2v2h-2v2H8v-2H6V8h2V6h2z"/>
+                </svg>
+            </button>
+            <button id="resetZoom" class="control-button p-2 rounded-lg">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Image Info Panel -->
+        <div class="absolute bottom-4 left-4 metadata-panel rounded-lg p-4 max-w-sm">
+            <h3 id="imageTitle" class="font-bold text-accent-gold mb-2"></h3>
+            <div id="imageMetadata" class="text-sm text-text-secondary space-y-1">
+                <!-- Metadata will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Slideshow Controls -->
+    <div id="slideshowControls" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 control-button rounded-full px-6 py-3 hidden">
+        <div class="flex items-center space-x-4">
+            <button id="slideshowPlay" class="text-accent-gold">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/>
+                </svg>
+            </button>
+            <span id="slideshowProgress" class="text-sm">1 / 10</span>
+            <button id="slideshowPause" class="text-accent-gold">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                </svg>
+            </button>
+            <button id="slideshowStop" class="text-accent-gold">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+    <script>
+        let currentImages = [];
+        let currentImageIndex = 0;
+        let zoomLevel = 100;
+        let slideshowInterval = null;
+        let isSlideshowActive = false;
+
+        // Sample images data
+        const sampleImages = [
+            { id: 1, name: 'landscape-sunset.jpg', url: 'resources/image-gallery-mockup.png', size: '2.4 MB', date: '2024-01-15', width: 1920, height: 1080 },
+            { id: 2, name: 'city-night.jpg', url: 'resources/hero-media-player.png', size: '3.1 MB', date: '2024-01-14', width: 1920, height: 1080 },
+            { id: 3, name: 'abstract-art.png', url: 'resources/background-texture.png', size: '1.8 MB', date: '2024-01-13', width: 1024, height: 1024 },
+            { id: 4, name: 'nature-photo.jpg', url: 'resources/video-player-interface.png', size: '2.7 MB', date: '2024-01-12', width: 1920, height: 1080 },
+            { id: 5, name: 'portrait-shot.jpg', url: 'resources/music-player-interface.png', size: '1.9 MB', date: '2024-01-11', width: 1024, height: 1024 },
+            { id: 6, name: 'architecture.jpg', url: 'resources/image-gallery-mockup.png', size: '3.2 MB', date: '2024-01-10', width: 1920, height: 1080 },
+            { id: 7, name: 'wildlife.png', url: 'resources/hero-media-player.png', size: '2.1 MB', date: '2024-01-09', width: 1024, height: 1024 },
+            { id: 8, name: 'macro-shot.jpg', url: 'resources/background-texture.png', size: '1.5 MB', date: '2024-01-08', width: 1024, height: 1024 },
+            { id: 9, name: 'street-photography.jpg', url: 'resources/video-player-interface.png', size: '2.8 MB', date: '2024-01-07', width: 1920, height: 1080 },
+            { id: 10, name: 'minimalist-design.png', url: 'resources/music-player-interface.png', size: '1.7 MB', date: '2024-01-06', width: 1024, height: 1024 }
+        ];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeImageViewer();
+            loadImages();
+            setupEventListeners();
+            
+            // Check for uploaded files
+            const uploadedImages = localStorage.getItem('uploadedImages');
+            if (uploadedImages) {
+                const files = JSON.parse(uploadedImages);
+                // Process uploaded files
+                console.log('Uploaded images:', files);
+                localStorage.removeItem('uploadedImages');
+            }
+        });
+
+        function initializeImageViewer() {
+            // Animate gallery items
+            anime({
+                targets: '.gallery-item',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 1000,
+                delay: anime.stagger(100)
+            });
+        }
+
+        function loadImages() {
+            currentImages = sampleImages;
+            updateImageCount();
+            renderGallery();
+        }
+
+        function updateImageCount() {
+            document.getElementById('imageCount').textContent = `${currentImages.length} صورة`;
+        }
+
+        function renderGallery() {
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = currentImages.map((image, index) => `
+                <div class="gallery-item bg-secondary-bg rounded-lg overflow-hidden shadow-lg" onclick="openLightbox(${index})">
+                    <img src="${image.url}" alt="${image.name}" class="w-full h-48 object-cover">
+                    <div class="p-4">
+                        <h3 class="font-semibold text-sm mb-1 truncate">${image.name}</h3>
+                        <div class="text-xs text-text-secondary space-y-1">
+                            <div>${image.size}</div>
+                            <div>${image.width} × ${image.height}</div>
+                            <div>${image.date}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setupEventListeners() {
+            // File input
+            document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+            
+            // Lightbox controls
+            document.getElementById('closeLightbox').addEventListener('click', closeLightbox);
+            document.getElementById('prevImage').addEventListener('click', () => navigateImage(-1));
+            document.getElementById('nextImage').addEventListener('click', () => navigateImage(1));
+            
+            // Zoom controls
+            document.getElementById('zoomIn').addEventListener('click', () => zoomImage(1.2));
+            document.getElementById('zoomOut').addEventListener('click', () => zoomImage(0.8));
+            document.getElementById('resetZoom').addEventListener('click', resetZoom);
+            
+            // Slideshow controls
+            document.getElementById('slideshowBtn').addEventListener('click', toggleSlideshow);
+            document.getElementById('slideshowPlay').addEventListener('click', playSlideshow);
+            document.getElementById('slideshowPause').addEventListener('click', pauseSlideshow);
+            document.getElementById('slideshowStop').addEventListener('click', stopSlideshow);
+            
+            // Keyboard controls
+            document.addEventListener('keydown', handleKeyboard);
+            
+            // Search and sort
+            document.getElementById('searchInput').addEventListener('input', handleSearch);
+            document.getElementById('sortSelect').addEventListener('change', handleSort);
+            document.getElementById('viewSelect').addEventListener('change', handleViewChange);
+        }
+
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    const newImage = {
+                        id: currentImages.length + 1,
+                        name: file.name,
+                        url: URL.createObjectURL(file),
+                        size: formatFileSize(file.size),
+                        date: new Date().toISOString().split('T')[0],
+                        width: 0,
+                        height: 0
+                    };
+                    
+                    // Get image dimensions
+                    const img = new Image();
+                    img.onload = function() {
+                        newImage.width = img.width;
+                        newImage.height = img.height;
+                        currentImages.push(newImage);
+                        updateImageCount();
+                        renderGallery();
+                    };
+                    img.src = newImage.url;
+                }
+            });
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function openLightbox(index) {
+            currentImageIndex = index;
+            const lightbox = document.getElementById('lightbox');
+            const image = currentImages[index];
+            
+            document.getElementById('lightboxImage').src = image.url;
+            document.getElementById('imageTitle').textContent = image.name;
+            document.getElementById('imageMetadata').innerHTML = `
+                <div>الحجم: ${image.size}</div>
+                <div>الأبعاد: ${image.width} × ${image.height}</div>
+                <div>التاريخ: ${image.date}</div>
+                <div>النوع: ${image.name.split('.').pop().toUpperCase()}</div>
+            `;
+            
+            lightbox.classList.remove('hidden');
+            lightbox.classList.add('flex');
+            
+            // Animate lightbox
+            anime({
+                targets: lightbox,
+                opacity: [0, 1],
+                duration: 300,
+                easing: 'easeOutQuad'
+            });
+            
+            resetZoom();
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox');
+            
+            anime({
+                targets: lightbox,
+                opacity: [1, 0],
+                duration: 300,
+                easing: 'easeOutQuad',
+                complete: function() {
+                    lightbox.classList.add('hidden');
+                    lightbox.classList.remove('flex');
+                }
+            });
+        }
+
+        function navigateImage(direction) {
+            currentImageIndex += direction;
+            
+            if (currentImageIndex >= currentImages.length) {
+                currentImageIndex = 0;
+            } else if (currentImageIndex < 0) {
+                currentImageIndex = currentImages.length - 1;
+            }
+            
+            openLightbox(currentImageIndex);
+        }
+
+        function zoomImage(factor) {
+            zoomLevel *= factor;
+            zoomLevel = Math.max(25, Math.min(500, zoomLevel));
+            
+            const image = document.getElementById('lightboxImage');
+            image.style.transform = `scale(${zoomLevel / 100})`;
+            document.getElementById('zoomLevel').textContent = `${Math.round(zoomLevel)}%`;
+        }
+
+        function resetZoom() {
+            zoomLevel = 100;
+            const image = document.getElementById('lightboxImage');
+            image.style.transform = 'scale(1)';
+            document.getElementById('zoomLevel').textContent = '100%';
+        }
+
+        function toggleSlideshow() {
+            if (isSlideshowActive) {
+                stopSlideshow();
+            } else {
+                startSlideshow();
+            }
+        }
+
+        function startSlideshow() {
+            isSlideshowActive = true;
+            document.getElementById('slideshowControls').classList.remove('hidden');
+            document.body.classList.add('slideshow-active');
+            
+            slideshowInterval = setInterval(() => {
+                navigateImage(1);
+                updateSlideshowProgress();
+            }, 3000);
+        }
+
+        function playSlideshow() {
+            if (!slideshowInterval) {
+                startSlideshow();
+            }
+        }
+
+        function pauseSlideshow() {
+            if (slideshowInterval) {
+                clearInterval(slideshowInterval);
+                slideshowInterval = null;
+            }
+        }
+
+        function stopSlideshow() {
+            isSlideshowActive = false;
+            pauseSlideshow();
+            document.getElementById('slideshowControls').classList.add('hidden');
+            document.body.classList.remove('slideshow-active');
+        }
+
+        function updateSlideshowProgress() {
+            document.getElementById('slideshowProgress').textContent = 
+                `${currentImageIndex + 1} / ${currentImages.length}`;
+        }
+
+        function handleKeyboard(event) {
+            if (document.getElementById('lightbox').classList.contains('hidden')) return;
+            
+            switch(event.key) {
+                case 'Escape':
+                    closeLightbox();
+                    break;
+                case 'ArrowLeft':
+                    navigateImage(-1);
+                    break;
+                case 'ArrowRight':
+                    navigateImage(1);
+                    break;
+                case '+':
+                case '=':
+                    zoomImage(1.2);
+                    break;
+                case '-':
+                    zoomImage(0.8);
+                    break;
+                case '0':
+                    resetZoom();
+                    break;
+                case ' ':
+                    event.preventDefault();
+                    if (isSlideshowActive) {
+                        pauseSlideshow();
+                    } else {
+                        playSlideshow();
+                    }
+                    break;
+            }
+        }
+
+        function handleSearch(event) {
+            const query = event.target.value.toLowerCase();
+            const filteredImages = currentImages.filter(image => 
+                image.name.toLowerCase().includes(query)
+            );
+            
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = filteredImages.map((image, index) => `
+                <div class="gallery-item bg-secondary-bg rounded-lg overflow-hidden shadow-lg" onclick="openLightbox(${currentImages.indexOf(image)})">
+                    <img src="${image.url}" alt="${image.name}" class="w-full h-48 object-cover">
+                    <div class="p-4">
+                        <h3 class="font-semibold text-sm mb-1 truncate">${image.name}</h3>
+                        <div class="text-xs text-text-secondary space-y-1">
+                            <div>${image.size}</div>
+                            <div>${image.width} × ${image.height}</div>
+                            <div>${image.date}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleSort(event) {
+            const sortBy = event.target.value;
+            
+            currentImages.sort((a, b) => {
+                switch(sortBy) {
+                    case 'name':
+                        return a.name.localeCompare(b.name);
+                    case 'date':
+                        return new Date(b.date) - new Date(a.date);
+                    case 'size':
+                        return parseFloat(b.size) - parseFloat(a.size);
+                    default:
+                        return 0;
+                }
+            });
+            
+            renderGallery();
+        }
+
+        function handleViewChange(event) {
+            const view = event.target.value;
+            const gallery = document.getElementById('gallery');
+            
+            gallery.className = {
+                grid: 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 mb-12',
+                list: 'space-y-4 mb-12',
+                masonry: 'columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-6 mb-12'
+            }[view];
+            
+            renderGallery();
+        }
+    </script>
+</body>
+</html>
